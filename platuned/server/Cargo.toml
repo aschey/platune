@@ -44,7 +44,6 @@ tower = { workspace = true, optional = true }
 tower-http = { workspace = true, features = ["fs"], optional = true }
 tracing = { workspace = true }
 uuid = { workspace = true, features = ["v4"] }
-vergen-gix = { workspace = true }
 console = { workspace = true }
 which = { workspace = true, features = ["tracing"] }
 urlencoding = { workspace = true }
