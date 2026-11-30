@@ -218,7 +218,7 @@ impl RegistryEntry<Result<(MetadataSource, CancellationToken)>> for HttpSourceRe
             }
         };
 
-        let file_len = stream.content_length();
+        let file_len = stream.content_length().final_value();
 
         let parts: Vec<&str> = url.path().split('.').collect();
         let extension = if parts.len() > 1 {

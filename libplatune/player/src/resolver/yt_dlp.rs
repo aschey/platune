@@ -13,6 +13,7 @@ use stream_download::process::{
     CommandBuilder, FfmpegConvertAudioCommand, ProcessStreamParams, YtDlpCommand,
 };
 use stream_download::registry::{self, Input, RegistryEntry, Rule, Source};
+use stream_download::source::ContentLength;
 use stream_download::storage::adaptive::AdaptiveStorageProvider;
 use stream_download::storage::temp::TempStorageProvider;
 use stream_download::{Settings, StreamDownload};
@@ -426,7 +427,10 @@ impl RegistryEntry<Result<(MetadataSource, CancellationToken)>> for YtDlpSourceR
         // stdout, we have to pipe the raw output to ffmpeg ourselves.
         let builder =
             CommandBuilder::new(yt_dlp_cmd.into_command().args(ffmpeg_args)).pipe(ffmpeg_converter);
-        let params = ProcessStreamParams::new(builder)?.content_length(content_length);
+        let params = ProcessStreamParams::new(builder)?.content_length(match content_length {
+            Some(l) => ContentLength::Static(l),
+            None => ContentLength::Unknown,
+        });
 
         let prefetch = bitrate_to_prefetch(format_type_to_bitrate(format_name), content_length);
         // Sometimes it may take a while for ffmpeg to output a new chunk, so we can bump up the
