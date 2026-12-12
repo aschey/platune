@@ -2,8 +2,8 @@ on: [push]
 
 name: CI
 env:
-  BINSTALL_VERSION: 1.17.5
-  PROTOC_VERSION: 33.5
+  BINSTALL_VERSION: 1.30.0
+  PROTOC_VERSION: 37.0
 
 jobs:
   rust:
@@ -37,12 +37,16 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-      - name: apt-get update
+      - name: linux deps
         if: matrix.os == 'ubuntu-latest'
         # act doesn't have sudo installed but it's required on the real actions runner
         run: |
           $(command -v sudo>/dev/null && echo "sudo") apt-get update
-          $(command -v sudo>/dev/null && echo "sudo") apt-get install -y libgtk-3-dev libayatana-appindicator3-dev libxdo-dev libssl-dev libasound2-dev git libdbus-1-dev dbus
+          $(command -v sudo>/dev/null && echo "sudo") apt-get install -y libgtk-3-dev libayatana-appindicator3-dev libxdo-dev libssl-dev libasound2-dev git libdbus-1-dev dbus libpipewire-0.3-dev
+      - name: windows deps
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: choco install unzip -y --no-progress
       # Removing for now due to disk space issues
       # - uses: Swatinem/rust-cache@v2
       #   with:
