@@ -29,6 +29,8 @@ decal = { workspace = true, features = [
   "decoder-fdk-aac",
   "decoder-libopus",
   "decoder-simd",
+  "cpal-pulseaudio",
+  "cpal-pipewire",
 ] }
 reqwest-retry = { workspace = true }
 # The default-tls feature seems to break mtls client auth in some cases
