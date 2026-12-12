@@ -83,7 +83,7 @@ impl<'a, H: Host> AudioProcessor<'a, H> {
     fn process_input(&mut self) -> Result<InputResult, ProcessorError> {
         match self.cmd_rx.try_recv() {
             Ok(command) => {
-                info!("Got decoder command {:?}", command);
+                info!("Got decoder command {command:?}");
 
                 match command {
                     DecoderCommand::Play => {
