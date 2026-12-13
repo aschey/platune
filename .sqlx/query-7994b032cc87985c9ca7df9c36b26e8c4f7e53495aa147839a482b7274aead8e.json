@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n            UPDATE OR IGNORE song\n            set song_path = $2 || SUBSTR(song_path, LENGTH($1) + 1)\n            WHERE SUBSTR(song_path, 1, LENGTH($1)) = $1\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "7994b032cc87985c9ca7df9c36b26e8c4f7e53495aa147839a482b7274aead8e"
+}
