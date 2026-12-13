@@ -13,14 +13,13 @@ use crate::dto::decoder_command::DecoderCommand;
 use crate::dto::decoder_response::DecoderResponse;
 use crate::dto::player_response::PlayerResponse;
 use crate::dto::processor_error::ProcessorError;
-use crate::dto::queue_source::QueueSource;
+use crate::dto::queue_source::{QueueSource, SourceInfo};
 use crate::platune_player::PlayerEvent;
 use crate::player::Player;
 use crate::two_way_channel::{TwoWayReceiver, TwoWaySender};
 
 pub(crate) fn decode_loop<H: Host>(
     queue_rx: Receiver<QueueSource>,
-    volume: f32,
     mut cmd_rx: TwoWayReceiver<DecoderCommand, DecoderResponse>,
     player_cmd_tx: TwoWaySender<Command, PlayerResponse>,
     event_tx: tokio::sync::broadcast::Sender<PlayerEvent>,
@@ -49,22 +48,20 @@ pub(crate) fn decode_loop<H: Host>(
             std::thread::sleep(Duration::from_secs(1));
         }
     };
-    manager.set_volume(volume);
 
     loop {
-        let (decoder, metadata, has_content_length) = match queue_rx.try_recv() {
+        let (source_info, decoder) = match queue_rx.try_recv() {
             Ok(queue_source) => {
                 info!("Got source on initial attempt");
-                init_source(&mut manager, &queue_source);
+                init_source(&mut manager, &queue_source.info);
                 if let Ok(decoder) = manager
-                    .init_decoder(queue_source.source, DecoderSettings::new())
+                    .init_decoder(
+                        queue_source.source,
+                        DecoderSettings::new().volume(queue_source.info.volume),
+                    )
                     .tap_err(|e| handle_decoder_failure(e, &mut cmd_rx))
                 {
-                    (
-                        decoder,
-                        queue_source.metadata,
-                        queue_source.has_content_length,
-                    )
+                    (queue_source.info, decoder)
                 } else {
                     continue;
                 }
@@ -74,7 +71,7 @@ pub(crate) fn decode_loop<H: Host>(
                 let _ = manager
                     .flush()
                     .tap_err(|e| error!("Error flushing output: {e:?}"));
-                manager.pause();
+                manager.pause(None);
                 match queue_rx.recv() {
                     Ok(queue_source) => {
                         info!("Got source after waiting");
@@ -82,16 +79,15 @@ pub(crate) fn decode_loop<H: Host>(
                         let _ = manager
                             .reset_output()
                             .tap_err(|e| error!("error resetting output: {e:?}"));
-                        init_source(&mut manager, &queue_source);
+                        init_source(&mut manager, &queue_source.info);
                         if let Ok(decoder) = manager
-                            .init_decoder(queue_source.source, DecoderSettings::new())
+                            .init_decoder(
+                                queue_source.source,
+                                DecoderSettings::new().volume(queue_source.info.volume),
+                            )
                             .tap_err(|e| handle_decoder_failure(e, &mut cmd_rx))
                         {
-                            (
-                                decoder,
-                                queue_source.metadata,
-                                queue_source.has_content_length,
-                            )
+                            (queue_source.info, decoder)
                         } else {
                             continue;
                         }
@@ -108,9 +104,15 @@ pub(crate) fn decode_loop<H: Host>(
             }
         };
         info!("Creating processor");
-        if let Ok(mut processor) =
-            AudioProcessor::new(&mut manager, decoder, &mut cmd_rx, &event_tx, metadata)
-                .inspect_err(|e| error!("Error creating processor: {e}"))
+        if let Ok(mut processor) = AudioProcessor::new(
+            &mut manager,
+            decoder,
+            &mut cmd_rx,
+            &event_tx,
+            source_info.metadata,
+            source_info.volume,
+        )
+        .inspect_err(|e| error!("Error creating processor: {e}"))
         {
             let mut send_time = true;
             let mut is_first_packet = true;
@@ -169,7 +171,7 @@ pub(crate) fn decode_loop<H: Host>(
                         // Forcing a reconnect should let it recover.
                         // If it failed on the first packet, it's probably just a bad input
                         // though.
-                        if !has_content_length && !is_first_packet {
+                        if !source_info.has_content_length && !is_first_packet {
                             player_cmd_tx
                                 .send(Command::Reinitialize)
                                 .tap_err(|e| error!("Unable to send command: {e:?}"))
@@ -183,13 +185,10 @@ pub(crate) fn decode_loop<H: Host>(
     }
 }
 
-fn init_source<H: Host>(manager: &mut AudioManager<f32, H>, queue_source: &QueueSource) {
-    info!("got source {queue_source:?}");
-    if let Some(volume) = queue_source.volume {
-        manager.set_volume(volume);
-    }
+fn init_source<H: Host>(manager: &mut AudioManager<f32, H>, source_info: &SourceInfo) {
+    info!("got source {:?}", source_info.metadata);
     manager.set_resampler_settings(ResamplerSettings {
-        chunk_size: queue_source.settings.resample_chunk_size,
+        chunk_size: source_info.settings.resample_chunk_size,
     });
 }
 

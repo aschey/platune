@@ -18,6 +18,7 @@ pub(crate) struct AudioProcessor<'a, H: Host> {
     cmd_rx: &'a mut TwoWayReceiver<DecoderCommand, DecoderResponse>,
     manager: &'a mut AudioManager<f32, H>,
     decoder: Decoder<f32>,
+    volume: f32,
     last_sent_position: Duration,
     event_tx: &'a tokio::sync::broadcast::Sender<PlayerEvent>,
     input_metadata: Option<Metadata>,
@@ -51,6 +52,7 @@ impl<'a, H: Host> AudioProcessor<'a, H> {
         cmd_rx: &'a mut TwoWayReceiver<DecoderCommand, DecoderResponse>,
         event_tx: &'a tokio::sync::broadcast::Sender<PlayerEvent>,
         input_metadata: Metadata,
+        volume: f32,
     ) -> Result<Self, ProcessorError> {
         match cmd_rx.recv() {
             Ok(DecoderCommand::WaitForInitialization) => {
@@ -74,6 +76,7 @@ impl<'a, H: Host> AudioProcessor<'a, H> {
             manager,
             cmd_rx,
             event_tx,
+            volume,
             input_metadata: Some(input_metadata),
             metadata_init: false,
             last_sent_position: Duration::ZERO,
@@ -87,7 +90,7 @@ impl<'a, H: Host> AudioProcessor<'a, H> {
 
                 match command {
                     DecoderCommand::Play => {
-                        self.decoder.resume();
+                        self.manager.resume(&mut self.decoder);
 
                         self.cmd_rx
                             .respond(DecoderResponse::Received)
@@ -120,8 +123,7 @@ impl<'a, H: Host> AudioProcessor<'a, H> {
                             .tap_err(|e| error!("Unable to send seek result: {e:?}"))?;
                     }
                     DecoderCommand::Pause => {
-                        self.decoder.pause();
-                        self.manager.pause();
+                        self.manager.pause(Some(&mut self.decoder));
 
                         self.cmd_rx
                             .respond(DecoderResponse::Received)
@@ -129,9 +131,8 @@ impl<'a, H: Host> AudioProcessor<'a, H> {
                             .tap_err(|e| error!("Error sending stopped response: {e:?}"))?;
                     }
                     DecoderCommand::SetVolume(volume) => {
-                        self.manager.set_volume(volume);
                         self.decoder.set_volume(volume);
-
+                        self.volume = volume;
                         self.cmd_rx
                             .respond(DecoderResponse::Received)
                             .map_err(|e| ProcessorError::CommunicationError(format!("{e:?}")))

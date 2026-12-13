@@ -18,7 +18,7 @@ use crate::dto::player_event::PlayerEvent;
 use crate::dto::player_response::PlayerResponse;
 use crate::dto::player_state::PlayerState;
 use crate::dto::player_status::TrackStatus;
-use crate::dto::queue_source::QueueSource;
+use crate::dto::queue_source::{QueueSource, SourceInfo};
 use crate::dto::track::{Metadata, Track};
 use crate::platune_player::SeekMode;
 use crate::resolver::{
@@ -42,7 +42,7 @@ pub(crate) struct Player {
     queue_rx: Receiver<QueueSource>,
     cmd_sender: TwoWaySender<DecoderCommand, DecoderResponse>,
     settings: Settings,
-    pending_volume: Option<f32>,
+    volume: f32,
     device_name: Option<String>,
     url_resolver: Registry<eyre::Result<Vec<Input>>>,
     source_resolver: Registry<eyre::Result<(MetadataSource, CancellationToken)>>,
@@ -73,7 +73,7 @@ impl Player {
             queue_rx,
             cmd_sender,
             settings,
-            pending_volume: None,
+            volume: 1.0,
             device_name,
             stream_cancellation_tokens: VecDeque::new(),
             url_resolver: Registry::new()
@@ -110,20 +110,21 @@ impl Player {
                     .queue_tx
                     .send_async(QueueSource {
                         source: source.source,
-                        has_content_length: source.has_content_length,
-                        settings: self.settings.clone(),
-                        volume: self.pending_volume.take(),
-                        // Metadata precedence:
-                        // 1. Info supplied by the user
-                        // 2. Extracted from the source
-                        // 3. Default to the input URI as the song name
-                        metadata: input
-                            .metadata
-                            .or(source.metadata)
-                            .unwrap_or_else(|| Metadata {
-                                song: input.input.to_string().into(),
-                                ..Default::default()
+                        info: SourceInfo {
+                            has_content_length: source.has_content_length,
+                            settings: self.settings.clone(),
+                            volume: self.volume,
+                            // Metadata precedence:
+                            // 1. Info supplied by the user
+                            // 2. Extracted from the source
+                            // 3. Default to the input URI as the song name
+                            metadata: input.metadata.or(source.metadata).unwrap_or_else(|| {
+                                Metadata {
+                                    song: input.input.to_string().into(),
+                                    ..Default::default()
+                                }
                             }),
+                        },
                     })
                     .await
                 {
@@ -279,7 +280,7 @@ impl Player {
         if self.state.status == AudioStatus::Stopped {
             // Decoder isn't running so we can't set the volume yet
             // This will get sent with the next source
-            self.pending_volume = Some(volume);
+            self.volume = volume;
         } else {
             self.cmd_sender
                 .get_response(DecoderCommand::SetVolume(volume))

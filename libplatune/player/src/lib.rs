@@ -89,7 +89,7 @@ pub mod platune_player {
             };
             let host_id = audio_backend.id();
             let decoder_fn = || {
-                decode_loop::<H>(queue_rx_, 1.0, decoder_rx, cmd_tx_, event_tx__, host_id);
+                decode_loop::<H>(queue_rx_, decoder_rx, cmd_tx_, event_tx__, host_id);
             };
 
             let main_loop_handle = tokio::spawn(main_loop_fn);
