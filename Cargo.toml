@@ -12,7 +12,7 @@ resolver = "3"
 axum = "0.8.9"
 clap = "4.6.10"
 console-subscriber = "0.5.0"
-daemon-slayer = { git = "https://github.com/aschey/daemon-slayer", rev = "70cde22ecd81632c88bc0ee41ccc2d16ec82bb45" }
+daemon-slayer = { git = "https://github.com/aschey/daemon-slayer", rev = "279819b571555bf872f6e8bc3dc016197e3e5921" }
 decal = { git = "https://github.com/aschey/decal", rev = "a85da555ec3c99a85b9a84b9ac18b361cac44cc2" }
 youtube_dl = { git = "https://github.com/aschey/youtube-dl-rs", rev = "9dbce3919b1f386fa8abe6c195f4ab4cb261523f" }
 slite = { git = "https://github.com/aschey/slite", rev = "c5c72ec4e3de229412e2f5303b749c18fed37dc8", default-features = false }
