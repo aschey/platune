@@ -307,6 +307,78 @@ pub async fn test_sync_duplicate_album_name(do_update: bool) {
     assert_eq!("track2", song2_entry.song);
 }
 
+#[rstest(use_mount, case(true), case(false))]
+#[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+pub async fn test_rename_path_only_renames_matching_song(use_mount: bool) {
+    let tempdir = TempDir::new().unwrap();
+    let (_, mut manager) = setup().await;
+    // Resolve symlinks up front (i.e. /var -> /private/var on macOS) because the old path won't
+    // exist anymore when it gets normalized
+    let music_dir = tempdir
+        .path()
+        .normalize()
+        .unwrap()
+        .into_path_buf()
+        .join("configdir");
+    // With the mount stripped, "Rock/test.mp3" is a substring of "Classic Rock/test.mp3"
+    let rock_dir = music_dir.join("Rock");
+    let classic_rock_dir = music_dir.join("Classic Rock");
+    create_dir_all(&rock_dir).unwrap();
+    create_dir_all(&classic_rock_dir).unwrap();
+
+    let rock_song = rock_dir.join("test.mp3");
+    let classic_rock_song = classic_rock_dir.join("test.mp3");
+    fs::copy("../test_assets/test.mp3", &rock_song).unwrap();
+    fs::copy("../test_assets/test2.mp3", &classic_rock_song).unwrap();
+
+    manager
+        .add_folder(music_dir.to_str().unwrap())
+        .await
+        .unwrap();
+    if use_mount {
+        manager.register_drive(&music_dir).await.unwrap();
+    }
+
+    let mut receiver = manager.sync(None, Box::pin(async {})).await.unwrap();
+    while receiver.next().await.is_some() {}
+
+    let renamed_song = rock_dir.join("renamed.mp3");
+    fs::rename(&rock_song, &renamed_song).unwrap();
+    manager
+        .rename_path(&rock_song, &renamed_song)
+        .await
+        .unwrap();
+
+    assert!(
+        manager
+            .get_song_by_path(&rock_song)
+            .await
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        manager
+            .get_song_by_path(&renamed_song)
+            .await
+            .unwrap()
+            .is_some()
+    );
+    assert!(
+        manager
+            .get_song_by_path(&classic_rock_song)
+            .await
+            .unwrap()
+            .is_some()
+    );
+    assert!(
+        manager
+            .get_song_by_path(classic_rock_dir.join("renamed.mp3"))
+            .await
+            .unwrap()
+            .is_none()
+    );
+}
+
 async fn setup() -> (Database, Manager) {
     let db = Database::connect_in_memory().await.unwrap();
     db.sync_database().await.unwrap();

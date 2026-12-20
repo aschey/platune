@@ -243,11 +243,14 @@ impl Database {
     }
 
     pub(crate) async fn rename_path(&self, from: &str, to: &str) -> Result<(), DbError> {
-        // Update could cause duplicate paths so just ignore if that happens
+        // Update could cause duplicate paths so just ignore if that happens.
+        // Only replace the path prefix so we don't touch paths that merely contain the old path,
+        // i.e. renaming Rock/song.mp3 shouldn't rename Classic Rock/song.mp3
         sqlx::query!(
             "
             UPDATE OR IGNORE song
-            set song_path = REPLACE(song_path, ?, ?)
+            set song_path = $2 || SUBSTR(song_path, LENGTH($1) + 1)
+            WHERE SUBSTR(song_path, 1, LENGTH($1)) = $1
             ",
             from,
             to
