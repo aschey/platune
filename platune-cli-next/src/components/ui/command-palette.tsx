@@ -2,7 +2,7 @@ import { useKeyboard } from "@opentui/react";
 import React, { useState } from "react";
 
 import { useTheme } from "@/hooks/use-theme";
-import type { KeyEvent } from "@opentui/core";
+import { TextAttributes, type KeyEvent } from "@opentui/core";
 
 export interface Command {
   id: string;
@@ -85,22 +85,25 @@ export const CommandPalette = ({
     }
     if (key.name === "up") {
       setCursor((c) => Math.max(0, c - 1));
-      setQuery(filtered[cursor]?.label ?? "");
       return;
     }
     if (key.name === "down") {
-      setCursor((c) => Math.min(filtered.length - 1, c + 1));
-      setQuery(filtered[cursor]?.label ?? "");
+      setCursor((c) => Math.min(filtered.length, c + 1));
       return;
     }
     if (key.name === "return") {
-      const cmd = filtered[cursor];
+      const cmd = filtered[cursor - 1];
       if (cmd) {
         cmd.onSelect?.();
         setQuery("");
         setCursor(0);
         onClose?.();
       }
+      return;
+    }
+    if (key.name === "backspace" || key.name === "delete") {
+      setQuery((q) => q.slice(0, -1));
+      setCursor(0);
       return;
     }
 
@@ -110,6 +113,7 @@ export const CommandPalette = ({
     if (key.name.length > 1) {
       return;
     }
+    setQuery((q) => q + key.name);
     setCursor(0);
   };
 
@@ -177,6 +181,11 @@ export const CommandPalette = ({
                           isCursor
                             ? theme.colors.selectionForeground
                             : theme.colors.foreground
+                        }
+                        attributes={
+                          isCursor
+                            ? TextAttributes.INVERSE
+                            : TextAttributes.NONE
                         }
                       >
                         {isCursor ? <b>{cmd.label}</b> : cmd.label}

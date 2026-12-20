@@ -65,7 +65,10 @@ const runTui = async () => {
   registerMetadataFields(keymap);
 
   renderer.keyInput.on("keypress", (key) => {
-    if (key.name === "`") renderer.console.toggle();
+    if (key.name === "`") {
+      key.preventDefault();
+      renderer.console.toggle();
+    }
   });
   createRoot(renderer).render(
     <KeymapProvider keymap={keymap}>
