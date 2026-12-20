@@ -1,5 +1,5 @@
 import type { Command } from "commander";
-import type { CommandContext } from "../commandContext";
+import type { CommandProps } from "../commandContext";
 import type { AppCommand } from ".";
 
 export const folders: AppCommand = {
@@ -7,8 +7,8 @@ export const folders: AppCommand = {
   name: "list",
   title: "List all folders",
   desc: "Shows all configured folders",
-  action: async (context: CommandContext) => {
-    const folders = await context.managementClient.getAllFolders();
+  action: async (props: CommandProps) => {
+    const folders = await props.managementClient.getAllFolders();
     console.log(folders);
   },
 };

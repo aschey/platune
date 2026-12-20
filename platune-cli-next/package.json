@@ -25,6 +25,7 @@
     "@opentui/keymap": "^0.9.19",
     "@opentui/react": "^0.9.19",
     "@tailwindcss/cli": "^4.3.5",
+    "@tanstack/react-query": "^5.108.9",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "commander": "^15.1.0",

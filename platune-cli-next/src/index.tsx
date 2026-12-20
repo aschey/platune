@@ -1,7 +1,7 @@
 import { Command } from "commander";
 import { commands } from "./commands";
 import "./patchCommander";
-import type { CommandContext } from "./commandContext";
+import { CommandContext, type CommandProps } from "./commandContext";
 import { ManagementClient } from "platune-client";
 
 import { createCliRenderer } from "@opentui/core";
@@ -15,12 +15,13 @@ import {
 } from "@opentui/keymap/addons";
 import { createRoot } from "@opentui/react";
 import { CommandPalette } from "./components/ui/command-palette";
-import { useState } from "react";
+import { createContext, Suspense, useContext, useState } from "react";
+import { Menu } from "./components/ui/menu";
+import { Folders } from "./components/ui/folders";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const App = () => {
-  const commandContext: CommandContext = {
-    managementClient: new ManagementClient(),
-  };
+  const commandProps = useContext(CommandContext);
   useBindings(() => ({
     commands: commands.map((c) => ({
       name: [c.namespace, c.name].filter((c) => !!c).join("."),
@@ -29,22 +30,23 @@ const App = () => {
       title: c.title,
       desc: c.desc,
       run() {
-        c.action(commandContext);
+        c.action(commandProps);
       },
     })),
     bindings: [{ key: "q", cmd: "app.quit" }],
   }));
 
   const keymap = useKeymap();
-  const [isOpen, setOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
     <>
-      <text onMouseDown={() => setOpen(true)}>show keymap</text>
+      <text onMouseDown={() => setPaletteOpen(true)}>show keymap</text>
 
       <CommandPalette
-        isOpen={isOpen}
-        onClose={() => setOpen(false)}
+        isOpen={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
         commands={keymap.getCommandEntries().map((c) => ({
           id: c.command.name.substring(1),
           label: c.command.name.substring(1),
@@ -53,6 +55,8 @@ const App = () => {
           },
         }))}
       />
+
+      <Folders />
     </>
   );
 };
@@ -70,15 +74,24 @@ const runTui = async () => {
       renderer.console.toggle();
     }
   });
+  const commandProps: CommandProps = {
+    managementClient: new ManagementClient(),
+  };
+  const queryClient = new QueryClient();
+
   createRoot(renderer).render(
     <KeymapProvider keymap={keymap}>
-      <App />
+      <QueryClientProvider client={queryClient}>
+        <CommandContext value={commandProps}>
+          <App />
+        </CommandContext>
+      </QueryClientProvider>
     </KeymapProvider>,
   );
 };
 
 const runCli = () => {
-  const commandContext: CommandContext = {
+  const props: CommandProps = {
     managementClient: new ManagementClient(),
   };
   const program = new Command();
@@ -93,7 +106,7 @@ const runCli = () => {
       parentCommand = namespaceMap[command.namespace]!;
     }
     const newCommand = parentCommand.command(command.name);
-    newCommand.action(() => command.action(commandContext));
+    newCommand.action(() => command.action(props));
   }
   program.parse();
 };
