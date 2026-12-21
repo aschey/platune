@@ -2,7 +2,7 @@ import { useKeyboard } from "@opentui/react";
 import React, { useState } from "react";
 
 import { useTheme } from "@/hooks/use-theme";
-import { TextAttributes, type KeyEvent } from "@opentui/core";
+import { RGBA, TextAttributes, type KeyEvent } from "@opentui/core";
 
 export interface Command {
   id: string;
@@ -136,9 +136,20 @@ export const CommandPalette = ({
     <box
       flexDirection="column"
       borderStyle="rounded"
+      renderBefore={function (this, buffer) {
+        buffer.fillRect(
+          this.x,
+          this.y,
+          this.width,
+          this.height,
+          RGBA.defaultBackground(),
+        );
+      }}
       borderColor={theme.colors.focusRing}
       paddingLeft={1}
       paddingRight={1}
+      position="absolute"
+      zIndex={10}
     >
       <box
         borderStyle="single"

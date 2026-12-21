@@ -19,6 +19,7 @@ import { useContext, useEffect, useState } from "react";
 import { Menu } from "./components/ui/menu";
 import { Folders } from "./components/ui/folders";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Tabs } from "./components/ui/tabs";
 
 interface LayoutNode {
   id: number;
@@ -61,6 +62,11 @@ const App = () => {
   const [focusedId, setFocusedId] = useState(0);
 
   useKeyboard((e) => {
+    if (e.name === "?") {
+      setPaletteOpen((p) => !p);
+      e.preventDefault();
+      return;
+    }
     let isLeft = e.name === "left";
     let isRight = e.name === "right";
     let isUp = e.name === "up";
@@ -153,8 +159,30 @@ const App = () => {
     return nodes;
   };
   return (
-    <>
-      <text onMouseDown={() => setPaletteOpen(true)}>show keymap</text>
+    <box flexDirection="row" zIndex={1}>
+      <Menu
+        title="File"
+        items={[
+          { key: "new", label: "New File" },
+          { key: "save", label: "Save" },
+        ]}
+        onSelect={(item) => console.log(item.key)}
+      />
+
+      <Tabs
+        tabs={[
+          {
+            key: "general",
+            label: "General",
+            content: <text>General settings.</text>,
+          },
+          {
+            key: "appearance",
+            label: "Appearance",
+            content: <text>Theme config.</text>,
+          },
+        ]}
+      />
 
       <CommandPalette
         isOpen={paletteOpen}
@@ -169,7 +197,7 @@ const App = () => {
       />
 
       {renderLayout(layout.length > 0 ? [layout[0]!] : [])}
-    </>
+    </box>
   );
 };
 
