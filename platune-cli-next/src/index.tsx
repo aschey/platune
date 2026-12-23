@@ -1,3 +1,4 @@
+import "./patchGlobal";
 import { Command } from "commander";
 import { commands } from "./commands";
 import "./patchCommander";
@@ -15,9 +16,8 @@ import {
 } from "@opentui/keymap/addons";
 import { createRoot, useKeyboard } from "@opentui/react";
 import { CommandPalette } from "./components/ui/command-palette";
-import { useContext, useEffect, useState } from "react";
+import { StrictMode, useContext, useEffect, useState } from "react";
 import { Menu } from "./components/ui/menu";
-import { Folders } from "./components/ui/folders";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Tabs } from "./components/ui/tabs";
 
@@ -46,7 +46,6 @@ const App = () => {
 
   const keymap = useKeymap();
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
 
   const root: LayoutNode = {
     id: 0,
@@ -67,20 +66,20 @@ const App = () => {
       e.preventDefault();
       return;
     }
-    let isLeft = e.name === "left";
-    let isRight = e.name === "right";
-    let isUp = e.name === "up";
-    let isDown = e.name === "down";
-    let isPrev = isLeft || isUp;
-    let isHorizontal = isLeft || isRight;
-    let isVertical = isUp || isDown;
+    const isLeft = e.name === "left";
+    const isRight = e.name === "right";
+    const isUp = e.name === "up";
+    const isDown = e.name === "down";
+    const isPrev = isLeft || isUp;
+    const isHorizontal = isLeft || isRight;
+    const isVertical = isUp || isDown;
     if (e.shift && (isHorizontal || isVertical)) {
-      let focused = layoutNodes[focusedId]!;
+      const focused = layoutNodes[focusedId]!;
       if (focusedId === 0) {
         layoutNodes[0]!.type = isHorizontal ? "row" : "column";
       }
 
-      let newChild: LayoutNode = {
+      const newChild: LayoutNode = {
         id: nextId,
         type: isHorizontal ? "row" : "column",
         children: nextId.toString(),
@@ -95,21 +94,23 @@ const App = () => {
         (focused.parent!.type === "row" && isHorizontal) ||
         (focused.parent!.type === "column" && isVertical)
       ) {
-        let siblings = focused.parent!.children as LayoutNode[];
-        let idx = siblings.indexOf(focused);
+        const siblings = focused.parent!.children as LayoutNode[];
+        const idx = siblings.indexOf(focused);
         newChild.parent = focused.parent;
         siblings.splice(isPrev ? idx : idx + 1, 0, newChild);
       } else if (
         (focused.parent!.type === "row" && isVertical) ||
         (focused.parent!.type === "column" && isHorizontal)
       ) {
-        let newLayout: LayoutNode = {
+        const newLayout: LayoutNode = {
           id: nextId + 1,
           type: isHorizontal ? "row" : "column",
           children: [],
         };
         if (focused.parent) {
-          let idx = (focused.parent.children as LayoutNode[]).indexOf(focused);
+          const idx = (focused.parent.children as LayoutNode[]).indexOf(
+            focused,
+          );
           (focused.parent.children as LayoutNode[]).splice(idx, 1, newLayout);
         }
 
@@ -138,8 +139,8 @@ const App = () => {
   }, [layoutNodes, setLayout]);
 
   const renderLayout = (segment: LayoutNode[]) => {
-    let nodes = [];
-    for (let node of segment) {
+    const nodes = [];
+    for (const node of segment) {
       if (typeof node.children === "string") {
         nodes.push(
           <box key={node.id} flexDirection={node.type} flexGrow={1}>
@@ -166,7 +167,9 @@ const App = () => {
           { key: "new", label: "New File" },
           { key: "save", label: "Save" },
         ]}
-        onSelect={(item) => console.log(item.key)}
+        onSelect={(item) => {
+          console.log(item.key);
+        }}
       />
 
       <Tabs
@@ -186,7 +189,9 @@ const App = () => {
 
       <CommandPalette
         isOpen={paletteOpen}
-        onClose={() => setPaletteOpen(false)}
+        onClose={() => {
+          setPaletteOpen(false);
+        }}
         commands={keymap.getCommandEntries().map((c) => ({
           id: c.command.name.substring(1),
           label: c.command.name.substring(1),
@@ -220,13 +225,15 @@ const runTui = async () => {
   const queryClient = new QueryClient();
 
   createRoot(renderer).render(
-    <KeymapProvider keymap={keymap}>
-      <QueryClientProvider client={queryClient}>
-        <CommandContext value={commandProps}>
-          <App />
-        </CommandContext>
-      </QueryClientProvider>
-    </KeymapProvider>,
+    <StrictMode>
+      <KeymapProvider keymap={keymap}>
+        <QueryClientProvider client={queryClient}>
+          <CommandContext value={commandProps}>
+            <App />
+          </CommandContext>
+        </QueryClientProvider>
+      </KeymapProvider>
+    </StrictMode>,
   );
 };
 
@@ -237,7 +244,7 @@ const runCli = () => {
   const program = new Command();
   program.action(runTui);
   const namespaceMap: Record<string, Command> = {};
-  for (let command of commands) {
+  for (const command of commands) {
     let parentCommand = program;
     if (command.namespace) {
       if (!(command.namespace in namespaceMap)) {
@@ -246,7 +253,9 @@ const runCli = () => {
       parentCommand = namespaceMap[command.namespace]!;
     }
     const newCommand = parentCommand.command(command.name);
-    newCommand.action(() => command.action(props));
+    newCommand.action(() => {
+      command.action(props);
+    });
   }
   program.parse();
 };

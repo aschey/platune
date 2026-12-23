@@ -1,16 +1,16 @@
 import type { Command } from "commander";
-import type { CommandContext } from "./commandContext";
+import type { CommandProps } from "./commandContext";
 
-export function register<C extends Command, T>(
+export const register = <C extends Command, T>(
   command: C,
-  context: CommandContext,
-  plugin: (command: C, context: CommandContext) => T,
-): T {
-  return plugin(command, context);
-}
+  props: CommandProps,
+  plugin: (command: C, props: CommandProps) => T,
+) => {
+  return plugin(command, props);
+};
 
-export function defineCommanderPlugin<T>(
-  plugin: (command: Command, context: CommandContext) => T,
-) {
+export const defineCommanderPlugin = <T>(
+  plugin: (command: Command, props: CommandProps) => T,
+) => {
   return plugin;
-}
+};

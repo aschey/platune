@@ -1,5 +1,4 @@
-import { useKeyboard } from "@opentui/react";
-import React, { useState } from "react";
+import { useState } from "react";
 
 import { useTheme } from "@/hooks/use-theme";
 import { RGBA, TextAttributes, type KeyEvent } from "@opentui/core";
@@ -137,13 +136,18 @@ export const CommandPalette = ({
       flexDirection="column"
       borderStyle="rounded"
       renderBefore={function (this, buffer) {
-        buffer.fillRect(
-          this.x,
-          this.y,
-          this.width,
-          this.height,
-          RGBA.defaultBackground(),
-        );
+        // Force the background to be cleared so content from the bottom layer doesn't bleed over
+        for (let x = this.x; x < this.x + this.width; x++) {
+          for (let y = this.y; y < this.y + this.height; y++) {
+            buffer.setCell(
+              x,
+              y,
+              "",
+              RGBA.fromHex("00000000"),
+              RGBA.fromHex("00000000"),
+            );
+          }
+        }
       }}
       borderColor={theme.colors.focusRing}
       paddingLeft={1}

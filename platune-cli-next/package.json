@@ -4,20 +4,26 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "dev": "tsx --watch src/index.tsx",
+    "dev": "DEV=true tsx src/index.tsx",
     "debug": "tsx --inspect-brk src/index.tsx",
     "build": "pkgroll"
   },
   "exports": "./dist/index.mjs",
   "bin": "./dist/index.mjs",
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react": "github:WtfJoke/eslint-plugin-react#update-deprecated-calls-v8",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "pkgroll": "^2.29.0",
-    "tsx": "^4.23.15"
-  },
-  "peerDependencies": {
-    "typescript": "^7.0.2"
+    "react-devtools": "^7.0.1",
+    "react-devtools-core": "7.0.1",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "typescript-7": "npm:typescript@^7.1.2",
+    "typescript-eslint": "^8.77.0"
   },
   "dependencies": {
     "@commander-js/extra-typings": "^15.1.0",
@@ -43,6 +49,7 @@
   "allowScripts": {
     "protobufjs": true,
     "@parcel/watcher": true,
-    "esbuild": true
+    "esbuild": true,
+    "electron": true
   }
 }

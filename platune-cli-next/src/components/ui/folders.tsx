@@ -1,10 +1,6 @@
 import { CommandContext } from "@/commandContext";
-import { use, useContext } from "react";
-import {
-  QueryClient,
-  QueryClientProvider,
-  useQuery,
-} from "@tanstack/react-query";
+import { useContext } from "react";
+import { useQuery } from "@tanstack/react-query";
 
 export const Folders = () => {
   const commandProps = useContext(CommandContext);
@@ -16,9 +12,9 @@ export const Folders = () => {
     },
   });
 
-  if (isPending) return <text>"Loading..."</text>;
+  if (isPending) return <text>Loading...</text>;
 
-  if (error) return <text>"An error has occurred: " + error.message</text>;
+  if (error) return <text>An error has occurred: + {error.message}</text>;
   return (
     <box flexDirection="column">
       {data?.map((f) => (
