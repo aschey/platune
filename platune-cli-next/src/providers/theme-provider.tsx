@@ -1,5 +1,3 @@
-import * as React from "react";
-
 import { ThemeContext } from "@/hooks/use-theme";
 import { defaultTheme } from "@/lib/terminal-themes/default";
 import type {
@@ -7,6 +5,7 @@ import type {
   Theme,
   ThemeProviderProps,
 } from "@/components/ui/types";
+import { useMemo, useState } from "react";
 
 export type {
   AutoThemeProviderProps,
@@ -19,8 +18,7 @@ export type {
   TypographyTokens,
 } from "@/components/ui/types";
 
-const getEnv = (name: string): string | undefined =>
-  typeof process !== "undefined" && process.env ? process.env[name] : undefined;
+const getEnv = (name: string): string | undefined => process.env[name];
 
 export const detectColorScheme = (): "dark" | "light" => {
   const colorFgBg = getEnv("COLORFGBG");
@@ -47,15 +45,11 @@ export const ThemeProvider = ({
   children,
   theme = defaultTheme,
 }: ThemeProviderProps) => {
-  const [currentTheme, setCurrentTheme] = React.useState(theme);
+  const [currentTheme, setCurrentTheme] = useState(theme);
 
-  React.useEffect(() => {
-    setCurrentTheme(theme);
-  }, [theme]);
-
-  const themeValue = React.useMemo(
+  const themeValue = useMemo(
     () => ({ setTheme: setCurrentTheme, theme: currentTheme }),
-    [currentTheme]
+    [currentTheme],
   );
 
   return (
@@ -77,7 +71,7 @@ export const AutoThemeProvider = ({
 };
 
 export const createTheme = (
-  overrides: Partial<Theme> & { name: string }
+  overrides: Partial<Theme> & { name: string },
 ): Theme => ({
   ...defaultTheme,
   ...overrides,

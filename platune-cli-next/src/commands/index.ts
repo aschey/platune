@@ -7,7 +7,7 @@ export const commands = [folders, mount];
 export interface AppCommand {
   namespace?: string;
   name: string;
-  action: (props: CommandProps) => void;
+  action: (props: CommandProps) => Promise<void>;
   aliases?: string[];
   title: string;
   desc: string;

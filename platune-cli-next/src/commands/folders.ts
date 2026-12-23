@@ -1,4 +1,3 @@
-import type { Command } from "commander";
 import type { CommandProps } from "../commandContext";
 import type { AppCommand } from ".";
 

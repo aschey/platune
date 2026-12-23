@@ -16,7 +16,7 @@ import {
 } from "@opentui/keymap/addons";
 import { createRoot, useKeyboard } from "@opentui/react";
 import { CommandPalette } from "./components/ui/command-palette";
-import { StrictMode, useContext, useEffect, useState } from "react";
+import { StrictMode, useContext, useMemo, useState } from "react";
 import { Menu } from "./components/ui/menu";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Tabs } from "./components/ui/tabs";
@@ -37,8 +37,8 @@ const App = () => {
       aliases: c.aliases,
       title: c.title,
       desc: c.desc,
-      run() {
-        c.action(commandProps);
+      async run() {
+        await c.action(commandProps);
       },
     })),
     bindings: [{ key: "q", cmd: "app.quit" }],
@@ -56,9 +56,9 @@ const App = () => {
   const [layoutNodes, setLayoutNodes] = useState<Record<number, LayoutNode>>({
     0: root,
   });
-  const [layout, setLayout] = useState<LayoutNode[]>([]);
   const [nextId, setNextId] = useState(1);
   const [focusedId, setFocusedId] = useState(0);
+  const layout = useMemo(() => Object.values(layoutNodes), [layoutNodes]);
 
   useKeyboard((e) => {
     if (e.name === "?") {
@@ -133,10 +133,6 @@ const App = () => {
       setLayoutNodes((n) => ({ ...n }));
     }
   });
-
-  useEffect(() => {
-    setLayout(Object.values(layoutNodes));
-  }, [layoutNodes, setLayout]);
 
   const renderLayout = (segment: LayoutNode[]) => {
     const nodes = [];
@@ -253,8 +249,8 @@ const runCli = () => {
       parentCommand = namespaceMap[command.namespace]!;
     }
     const newCommand = parentCommand.command(command.name);
-    newCommand.action(() => {
-      command.action(props);
+    newCommand.action(async () => {
+      await command.action(props);
     });
   }
   program.parse();
